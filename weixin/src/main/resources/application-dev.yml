@@ -2,7 +2,7 @@ server:
   port: 7777
 spring:
   datasource:
-    url: jdbc:mysql://${DEV_BASEURL:localhost}:3306/redcross?characterEncoding=utf-8&&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://${MYSQL_HOST:${DEV_BASEURL:localhost}}:3306/redcross?characterEncoding=utf-8&serverTimezone=Asia/Shanghai
     username: ${MYSQL_USER_NAME:root}
     password: ${MYSQL_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -44,7 +44,7 @@ spring:
       max-request-size: 5MB
   redis:
     # Redis本地服务器地址，注意要开启redis服务，即那个redis-server.exe
-    host: ${DEV_BASEURL:localhost}
+    host: ${REDIS_HOST:${DEV_BASEURL:localhost}}
     # Redis服务器端口,默认为6379.若有改动按改动后的来
     port: 6379
     #Redis服务器连接密码，默认为空，若有设置按设置的来
@@ -59,7 +59,7 @@ spring:
         max-idle: 8
   # rabbitmq
   rabbitmq:
-    host: ${DEV_BASEURL:localhost}
+    host: ${RABBITMQ_HOST:${DEV_BASEURL:localhost}}
     port: 5672
     username: ${RABBITMQ_USER_NAME:root}
     password: ${RABBITMQ_PASSWORD:root}
@@ -86,13 +86,13 @@ spring:
     protocol: smtp
     # 编码集
     default-encoding: UTF-8
-  properties:
-    mail:
-      smtp:
-      auth: true
-      starttls:
-        enable: true
-        required: true
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
 mybatis-plus:
   #  configuration:
   #  # 日志
