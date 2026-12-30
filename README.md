@@ -41,15 +41,25 @@
 
 ![image](https://gitee.com/world_heping/theRedCross/raw/front-admin/src/assets/readme/1721279902568.png)
 
+## 环境与版本要求
+
+- **JDK**：JDK 8（1.8，项目基于 Spring Boot 2.5.0 / `javax.*`）
+- **Maven**：3.6+
+- **MySQL**：8.0+
+- **Redis**：5.0+ / 6.0+
+- **RabbitMQ**：3.8+
+- **管理后台前端（`front-admin` 分支）**：推荐使用 Node.js 14 / 16；若使用 Node.js 17+（OpenSSL 3），请先设置环境变量 `NODE_OPTIONS=--openssl-legacy-provider` 再运行 `npm run dev` 或 `npm run build:prod`。
+
 ## 后端运行
 
-**后端项目在master分支下，前端后台项目在frontend-admin分支下，前端微信小程序在front-weixin分支下。**
+**后端项目在 `master` 分支下，前端后台项目在 `front-admin` 分支下，前端微信小程序在 `front-weixin` 分支下。**
 
-将RedCross项目clone至本地目录。刷新maven依赖
+1. 将项目 clone 至本地目录，切换至 `master` 分支并刷新 Maven 依赖（请使用 **JDK 8**）。
+2. 初始化数据库：在 MySQL 8.0 中执行仓库内的 [`sql/redcross.sql`](sql/redcross.sql)（将自动创建 `redcross` 数据库、24 张数据表以及最小引导数据；默认管理员学号 `222021321262020`，初始密码 `123456`，首次登录后请立即修改）。
+3. 配置环境变量：复制 `framework/src/main/resources/.env.example` 为 `framework/src/main/resources/.env` 并填写 MySQL、Redis、RabbitMQ、邮箱、七牛云 OSS、大模型与微信配置（如使用 Docker / 系统环境变量注入，也可省略 `.env` 文件）。
+4. 分别启动 `admin`（默认端口 `7070`）或 `weixin`（默认端口 `7777`）模块。
 
-若能够启动，在framework/src/main/resources下创建.env文件用以更改`application.yml`中MySQL、Redis、RabbitMQ相关设置，以及大模型与七牛云key，再次Run，项目应能正确运行。
-
-**env模板如下：**
+**env模板如下（完整示例见 `framework/src/main/resources/.env.example`）：**
 
 ```xml
 # 开发环境
@@ -131,37 +141,9 @@ systemctl start docker
 systemctl enable docker
 ```
 
-#### 6.Docker开启远程API(记得开放2375端口)
+#### 6.Docker 远程访问安全提示
 
-修改docker.service文件
-
-```shell 
-vim /usr/lib/systemd/system/docker.service
-```
-
-需要修改的部分：
-
-```shell 
-ExecStart=/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
-```
-
-修改后的部分：
-
-```shell 
-ExecStart=/usr/bin/dockerd -H tcp://0.0.0.0:2375 -H unix://var/run/docker.sock
-```
-
-#### 配置生效
-
-```shell
-systemctl daemon-reload
-```
-
-#### 重新启动Docker服务
-
-```shell
-systemctl restart docker
-```
+> **安全提醒**：请勿在公网服务器上通过 `tcp://0.0.0.0:2375` 开启未鉴权的 Docker Remote API，否则会导致严重安全风险。建议保持默认仅监听本地 `unix:///var/run/docker.sock`，或使用 SSH / TLS 双向认证方式远程管理。
 
 #### 7.配置镜像仓库
 
@@ -212,9 +194,9 @@ services:
       - "8000:8000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock #数据文件挂载
-      - portainer_data:/data portainer/portainer-ce #配置文件挂载
+      - portainer_data:/data #配置文件挂载
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone/timezone:/etc/timezone:ro
+      - /etc/timezone:/etc/timezone:ro
  
 # 存储卷
 volumes:
@@ -246,7 +228,7 @@ docker run -d --name mysql --restart=always -p 3306:3306 -v /mydata/mysql:/var/l
 ##### 3.1 进入容器
 
 ```shell
-docker exec -it mysql8 /bin/bash
+docker exec -it mysql /bin/bash
 ```
 
 ##### 3.2 数据库容器进入数据库后运行   
@@ -259,7 +241,7 @@ flush privileges;
 
 exit
 exit
-docker restart mysql8
+docker restart mysql
 ```
 
 ### 三、RabbitMQ
@@ -530,16 +512,10 @@ activerehashing yes
 ##### 1.2 宿主机中创建redis目录用于挂载
 
 ~~~shell
-mkdir /mydata/redis
+mkdir -p /mydata/redis/data /mydata/redis/logs
 
 # 用于存放配置文件
 touch /mydata/redis/redis.conf
-
-# 用于存放数据
-touch /mydata/redis/data
-
-# 用于存放日志
-touch /mydata/redis/logs
 ~~~
 
 ##### 1.3 拉取Redis镜像
@@ -769,7 +745,7 @@ services:
       target: admin
     container_name: admin
     restart: always
-    command: ["java", "-jar", "/admin.jar"]
+    command: ["java", "-jar", "/app/admin.jar"]
     ports:
       - "7070:7070"
     depends_on:
@@ -786,7 +762,7 @@ services:
       target: weixin
     container_name: weixin
     restart: always
-    command: ["java", "-jar", "/weixin.jar"]
+    command: ["java", "-jar", "/app/weixin.jar"]
     ports:
       - "7777:7777"
     depends_on:
@@ -865,9 +841,9 @@ services:
       - "8000:8000"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock #数据文件挂载
-      - portainer_data:/data portainer/portainer-ce #配置文件挂载
+      - portainer_data:/data #配置文件挂载
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone/timezone:/etc/timezone:ro
+      - /etc/timezone:/etc/timezone:ro
  
 # 存储卷
 volumes:
